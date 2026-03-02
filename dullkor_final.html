@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дуллкор — Интерактивная карта</title>
+    <!-- Подключаем готический шрифт -->
+    <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            background-color: #b0c2d4;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            position: relative;
+            width: 95%;
+            max-width: 1600px;
+            margin: 20px auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .city-title {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            z-index: 30;
+            font-family: 'UnifrakturMaguntia', cursive;
+            font-size: 4vw;
+            color: #6f7d95;
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+            letter-spacing: 3px;
+            pointer-events: none;
+            opacity: 0.9;
+        }
+        @media (min-width: 1200px) {
+            .city-title {
+                font-size: 60px;
+            }
+        }
+
+        .map-wrapper {
+            position: relative;
+            width: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .map-wrapper img {
+            width: 100%;
+            height: auto;
+            display: block;
+            pointer-events: none;
+        }
+
+        .clickable-areas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-area {
+            position: absolute;
+            border-radius: 50%;
+            cursor: pointer;
+            background-color: transparent;
+            transition: box-shadow 0.2s ease;
+            transform: translate(-50%, -50%);
+        }
+        .map-area:hover {
+            box-shadow: 0 0 25px 5px rgba(180, 200, 255, 0.9);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+        }
+        .modal-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-content {
+            background: rgba(10, 20, 30, 0.95);
+            backdrop-filter: blur(8px);
+            color: #f0f0f0;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 80%;
+            border: 1px solid #5a7a9a;
+            box-shadow: 0 0 30px rgba(0, 120, 210, 0.3);
+            position: relative;
+            transform: scale(0.9);
+            transition: transform 0.2s ease;
+        }
+        .active .modal-content {
+            transform: scale(1);
+        }
+        .modal-content h2 {
+            margin-top: 0;
+            color: #d0e0ff;
+            border-bottom: 1px solid #3a5a7a;
+            padding-bottom: 10px;
+        }
+        .modal-content p {
+            line-height: 1.6;
+            margin-bottom: 0;
+        }
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 28px;
+            cursor: pointer;
+            color: #a0b0c0;
+            transition: color 0.2s;
+        }
+        .close-btn:hover {
+            color: #ffffff;
+        }
+
+        .fog {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 20;
+            overflow: hidden;
+        }
+        .fog-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.15) 25%, rgba(200, 220, 240, 0.2) 50%, rgba(255, 255, 255, 0.15) 75%, transparent 100%);
+            animation: drift 60s linear infinite;
+            opacity: 0.3;
+        }
+        .fog-layer:nth-child(2) {
+            animation: drift-reverse 90s linear infinite;
+            background: linear-gradient(90deg, transparent 0%, rgba(210, 230, 250, 0.2) 30%, rgba(240, 248, 255, 0.25) 50%, rgba(210, 230, 250, 0.2) 70%, transparent 100%);
+            opacity: 0.25;
+        }
+        @keyframes drift {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+        }
+        @keyframes drift-reverse {
+            from { transform: translateX(-50%); }
+            to { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="city-title">Дуллкор</div>
+        <div class="map-wrapper">
+            <img src="map_dul.png" alt="Карта Дуллкора">
+            <div class="clickable-areas">
+                <div class="map-area" data-id="1" style="left: 33.62%; top: 26.00%; width: 4.79%; height: 4.79%;"></div>
+                <div class="map-area" data-id="2" style="left: 49.95%; top: 6.96%; width: 4.49%; height: 4.49%;"></div>
+                <div class="map-area" data-id="3" style="left: 60.18%; top: 26.93%; width: 4.69%; height: 4.69%;"></div>
+                <div class="map-area" data-id="4" style="left: 73.97%; top: 17.35%; width: 4.44%; height: 4.44%;"></div>
+                <div class="map-area" data-id="5" style="left: 30.52%; top: 38.46%; width: 4.93%; height: 4.93%;"></div>
+                <div class="map-area" data-id="6" style="left: 47.05%; top: 56.37%; width: 4.79%; height: 4.79%;"></div>
+                <div class="map-area" data-id="7" style="left: 64.97%; top: 62.72%; width: 4.74%; height: 4.74%;"></div>
+                <div class="map-area" data-id="8" style="left: 19.82%; top: 56.53%; width: 4.30%; height: 4.30%;"></div>
+                <div class="map-area" data-id="9" style="left: 20.56%; top: 70.04%; width: 4.84%; height: 4.84%;"></div>
+                <div class="map-area" data-id="10" style="left: 35.81%; top: 72.06%; width: 3.86%; height: 3.86%;"></div>
+                <div class="map-area" data-id="11" style="left: 38.82%; top: 13.10%; width: 4.00%; height: 4.00%;"></div>
+                <div class="map-area" data-id="12" style="left: 11.72%; top: 10.88%; width: 4.30%; height: 4.30%;"></div>
+            </div>
+            <div class="fog">
+                <div class="fog-layer"></div>
+                <div class="fog-layer"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content">
+            <span class="close-btn" id="closeModalBtn">&times;</span>
+            <h2 id="modalTitle">Заголовок</h2>
+            <p id="modalDescription">Описание</p>
+        </div>
+    </div>
+
+    <script>
+        const locations = {
+            1: { title: "Кладбище Дуллкора", description: "Старое кладбище при церкви. Шепчутся, что служители верны не Кролику Созидания, а некому темному существу." },
+            2: { title: "Портальный вокзал", description: "Путешествия через Коридоры снов. Разум идет первым, тело подтягивается следом. В зале ожидания — чай и выпечка. Не переедать." },
+            3: { title: "Заброшенный вокзал", description: "Музей, где ржавеют рельсы. Ходят слухи, что поезд все еще может тронуться." },
+            4: { title: "Дом Лелиан", description: "Жилище великой предсказательницы Галатеи." },
+            5: { title: "Дом Ванхартов", description: "Родовое гнездо хранителей Меланхолиана. Наследники рода несут бремя Аркана Отшельник." },
+            6: { title: "Дом Лавендеров", description: "Тепло сестер Лавендер противостоит холоду их родителей." },
+            7: { title: "Колледж предсказаний", description: "Здесь учатся видеть скрытое. Студенты гадают на всем — от карт до облаков." },
+            8: { title: "Первый паб", description: "Старейший паб Дуллкора, где начинали свою карьеру легенды музыки. Для местных — второй дом. Для гостей города — место, где музыка иногда звучит странно." },
+            9: { title: "Улица Отшельников", description: "Старейшие дома Дуллкора, построенные в 500-х годах. Каждый хранит истории множества семей." },
+            10: { title: "Новая грусть", description: "Современный район города с проблесками старых печалей." },
+            11: { title: "Старая тоска", description: "Старейший район с проблесками современности." },
+            12: { title: "Путь Забытых", description: "Граница с городом Мемориан." }
+        };
+
+        const areas = document.querySelectorAll('.map-area');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalDescription = document.getElementById('modalDescription');
+        const closeBtn = document.getElementById('closeModalBtn');
+
+        areas.forEach(area => {
+            area.addEventListener('click', function(e) {
+                const id = this.dataset.id;
+                if (locations[id]) {
+                    modalTitle.textContent = locations[id].title;
+                    modalDescription.textContent = locations[id].description;
+                    modalOverlay.classList.add('active');
+                }
+            });
+        });
+
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+        }
+
+        closeBtn.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', function(e) {
+            if (e.target === modalOverlay) {
+                closeModal();
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
